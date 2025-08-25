@@ -1,0 +1,552 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Chat System Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .chat-client {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #007bff;
+        }
+        .connection-section {
+            margin-bottom: 20px;
+        }
+        .input-group {
+            margin-bottom: 10px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 8px 16px;
+            margin: 5px 5px 5px 0;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        .btn-success {
+            background-color: #28a745;
+            color: white;
+        }
+        .btn-danger {
+            background-color: #dc3545;
+            color: white;
+        }
+        button:hover {
+            opacity: 0.8;
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .status.connected {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.disconnected {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .messages {
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 10px;
+            background-color: #fafafa;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+        .message {
+            margin-bottom: 8px;
+            padding: 5px;
+            border-radius: 4px;
+        }
+        .message.sent {
+            background-color: #e3f2fd;
+            text-align: right;
+        }
+        .message.received {
+            background-color: #f1f8e9;
+        }
+        .message.system {
+            background-color: #fff3e0;
+            font-style: italic;
+        }
+        .message.error {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+        .timestamp {
+            font-size: 12px;
+            color: #666;
+        }
+        .typing-indicator {
+            font-style: italic;
+            color: #666;
+            margin-bottom: 10px;
+            min-height: 20px;
+        }
+        .message-input {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        .message-input textarea {
+            flex: 1;
+            resize: vertical;
+            min-height: 40px;
+        }
+        .conversations {
+            margin-top: 20px;
+        }
+        .conversation-item {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 5px;
+            background-color: #f9f9f9;
+        }
+        .api-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <h1 style="text-align: center; color: #333;">Real-Time Chat System Test</h1>
+    
+    <div class="container">
+        <!-- User 1 -->
+        <div class="chat-client">
+            <div class="header">
+                <h2>User 1</h2>
+            </div>
+            
+            <div class="connection-section">
+                <div class="input-group">
+                    <label for="user1-id">User ID:</label>
+                    <input type="text" id="user1-id" value="alice" placeholder="Enter your user ID">
+                </div>
+                <div class="status disconnected" id="user1-status">Disconnected</div>
+                <button class="btn-primary" id="user1-connect">Connect</button>
+                <button class="btn-secondary" id="user1-disconnect" disabled>Disconnect</button>
+            </div>
+            
+            <div class="input-group">
+                <label for="user1-target">Send to:</label>
+                <input type="text" id="user1-target" value="bob" placeholder="Target user ID">
+            </div>
+            
+            <div class="messages" id="user1-messages"></div>
+            <div class="typing-indicator" id="user1-typing"></div>
+            
+            <div class="message-input">
+                <textarea id="user1-message" placeholder="Type your message..." rows="2"></textarea>
+                <button class="btn-success" id="user1-send">Send</button>
+            </div>
+            
+            <div class="conversations">
+                <h4>Conversations:</h4>
+                <button class="btn-secondary" id="user1-load-conversations">Load Conversations</button>
+                <div id="user1-conversations-list"></div>
+            </div>
+            
+            <div class="api-section">
+                <h4>API Test:</h4>
+                <button class="btn-secondary" id="user1-load-history">Load Chat History</button>
+            </div>
+        </div>
+        
+        <!-- User 2 -->
+        <div class="chat-client">
+            <div class="header">
+                <h2>User 2</h2>
+            </div>
+            
+            <div class="connection-section">
+                <div class="input-group">
+                    <label for="user2-id">User ID:</label>
+                    <input type="text" id="user2-id" value="bob" placeholder="Enter your user ID">
+                </div>
+                <div class="status disconnected" id="user2-status">Disconnected</div>
+                <button class="btn-primary" id="user2-connect">Connect</button>
+                <button class="btn-secondary" id="user2-disconnect" disabled>Disconnect</button>
+            </div>
+            
+            <div class="input-group">
+                <label for="user2-target">Send to:</label>
+                <input type="text" id="user2-target" value="alice" placeholder="Target user ID">
+            </div>
+            
+            <div class="messages" id="user2-messages"></div>
+            <div class="typing-indicator" id="user2-typing"></div>
+            
+            <div class="message-input">
+                <textarea id="user2-message" placeholder="Type your message..." rows="2"></textarea>
+                <button class="btn-success" id="user2-send">Send</button>
+            </div>
+            
+            <div class="conversations">
+                <h4>Conversations:</h4>
+                <button class="btn-secondary" id="user2-load-conversations">Load Conversations</button>
+                <div id="user2-conversations-list"></div>
+            </div>
+            
+            <div class="api-section">
+                <h4>API Test:</h4>
+                <button class="btn-secondary" id="user2-load-history">Load Chat History</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ChatClient {
+            constructor(userPrefix) {
+                this.userPrefix = userPrefix;
+                this.ws = null;
+                this.userId = null;
+                this.typingTimeout = null;
+                this.isTyping = false;
+                
+                this.initializeElements();
+                this.attachEventListeners();
+            }
+            
+            initializeElements() {
+                this.elements = {
+                    userIdInput: document.getElementById(`${this.userPrefix}-id`),
+                    targetInput: document.getElementById(`${this.userPrefix}-target`),
+                    status: document.getElementById(`${this.userPrefix}-status`),
+                    connectBtn: document.getElementById(`${this.userPrefix}-connect`),
+                    disconnectBtn: document.getElementById(`${this.userPrefix}-disconnect`),
+                    messages: document.getElementById(`${this.userPrefix}-messages`),
+                    messageInput: document.getElementById(`${this.userPrefix}-message`),
+                    sendBtn: document.getElementById(`${this.userPrefix}-send`),
+                    typingIndicator: document.getElementById(`${this.userPrefix}-typing`),
+                    loadConversationsBtn: document.getElementById(`${this.userPrefix}-load-conversations`),
+                    conversationsList: document.getElementById(`${this.userPrefix}-conversations-list`),
+                    loadHistoryBtn: document.getElementById(`${this.userPrefix}-load-history`)
+                };
+            }
+            
+            attachEventListeners() {
+                this.elements.connectBtn.addEventListener('click', () => this.connect());
+                this.elements.disconnectBtn.addEventListener('click', () => this.disconnect());
+                this.elements.sendBtn.addEventListener('click', () => this.sendMessage());
+                this.elements.loadConversationsBtn.addEventListener('click', () => this.loadConversations());
+                this.elements.loadHistoryBtn.addEventListener('click', () => this.loadChatHistory());
+                
+                // Send message on Enter (but allow Shift+Enter for new lines)
+                this.elements.messageInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.sendMessage();
+                    }
+                });
+                
+                // Typing indicators
+                this.elements.messageInput.addEventListener('input', () => {
+                    this.handleTyping();
+                });
+            }
+            
+            connect() {
+                const userId = this.elements.userIdInput.value.trim();
+                if (!userId) {
+                    alert('Please enter a user ID');
+                    return;
+                }
+                
+                this.userId = userId;
+                const wsUrl = `ws://localhost:3000?user_id=${encodeURIComponent(userId)}`;
+                
+                try {
+                    this.ws = new WebSocket(wsUrl);
+                    
+                    this.ws.onopen = () => {
+                        this.updateStatus('connected', 'Connected');
+                        this.elements.connectBtn.disabled = true;
+                        this.elements.disconnectBtn.disabled = false;
+                        this.addMessage('system', `Connected as ${userId}`);
+                    };
+                    
+                    this.ws.onmessage = (event) => {
+                        this.handleMessage(JSON.parse(event.data));
+                    };
+                    
+                    this.ws.onclose = (event) => {
+                        this.updateStatus('disconnected', 'Disconnected');
+                        this.elements.connectBtn.disabled = false;
+                        this.elements.disconnectBtn.disabled = true;
+                        this.addMessage('system', `Disconnected (${event.code}: ${event.reason || 'Connection closed'})`);
+                    };
+                    
+                    this.ws.onerror = (error) => {
+                        console.error('WebSocket error:', error);
+                        this.addMessage('error', 'Connection error occurred');
+                    };
+                    
+                } catch (error) {
+                    console.error('Failed to connect:', error);
+                    this.addMessage('error', 'Failed to establish connection');
+                }
+            }
+            
+            disconnect() {
+                if (this.ws) {
+                    this.ws.close();
+                    this.ws = null;
+                }
+            }
+            
+            sendMessage() {
+                const messageText = this.elements.messageInput.value.trim();
+                const targetUserId = this.elements.targetInput.value.trim();
+                
+                if (!messageText || !targetUserId) {
+                    alert('Please enter both message and target user ID');
+                    return;
+                }
+                
+                if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+                    alert('Not connected to server');
+                    return;
+                }
+                
+                const message = {
+                    type: 'message',
+                    from_user_id: this.userId,
+                    to_user_id: targetUserId,
+                    message: messageText
+                };
+                
+                try {
+                    this.ws.send(JSON.stringify(message));
+                    this.elements.messageInput.value = '';
+                    this.stopTyping();
+                } catch (error) {
+                    console.error('Failed to send message:', error);
+                    this.addMessage('error', 'Failed to send message');
+                }
+            }
+            
+            handleMessage(message) {
+                switch (message.type) {
+                    case 'connection_ack':
+                        this.addMessage('system', `Connection acknowledged: ${message.user_id}`);
+                        break;
+                        
+                    case 'message':
+                        this.addMessage('received', `From ${message.from_user_id}: ${message.message}`, message.timestamp);
+                        break;
+                        
+                    case 'message_sent':
+                        this.addMessage('sent', `To ${message.to_user_id}: ${message.message}`, message.timestamp);
+                        break;
+                        
+                    case 'typing':
+                        this.showTypingIndicator(`${message.from_user_id} is typing...`);
+                        break;
+                        
+                    case 'typing_stop':
+                        this.hideTypingIndicator();
+                        break;
+                        
+                    case 'error':
+                        this.addMessage('error', `Error: ${message.error}`);
+                        break;
+                        
+                    default:
+                        console.log('Unknown message type:', message);
+                }
+            }
+            
+            handleTyping() {
+                const targetUserId = this.elements.targetInput.value.trim();
+                if (!targetUserId || !this.ws || this.ws.readyState !== WebSocket.OPEN) {
+                    return;
+                }
+                
+                // Send typing indicator if not already typing
+                if (!this.isTyping) {
+                    this.isTyping = true;
+                    this.ws.send(JSON.stringify({
+                        type: 'typing',
+                        from_user_id: this.userId,
+                        to_user_id: targetUserId
+                    }));
+                }
+                
+                // Clear existing timeout and set new one
+                clearTimeout(this.typingTimeout);
+                this.typingTimeout = setTimeout(() => {
+                    this.stopTyping();
+                }, 2000); // Stop typing after 2 seconds of inactivity
+            }
+            
+            stopTyping() {
+                if (this.isTyping) {
+                    this.isTyping = false;
+                    const targetUserId = this.elements.targetInput.value.trim();
+                    
+                    if (targetUserId && this.ws && this.ws.readyState === WebSocket.OPEN) {
+                        this.ws.send(JSON.stringify({
+                            type: 'typing_stop',
+                            from_user_id: this.userId,
+                            to_user_id: targetUserId
+                        }));
+                    }
+                }
+                clearTimeout(this.typingTimeout);
+            }
+            
+            showTypingIndicator(text) {
+                this.elements.typingIndicator.textContent = text;
+            }
+            
+            hideTypingIndicator() {
+                this.elements.typingIndicator.textContent = '';
+            }
+            
+            addMessage(type, content, timestamp = null) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${type}`;
+                
+                const time = timestamp ? new Date(timestamp).toLocaleTimeString() : new Date().toLocaleTimeString();
+                messageDiv.innerHTML = `
+                    <div class="timestamp">[${time}]</div>
+                    <div>${content}</div>
+                `;
+                
+                this.elements.messages.appendChild(messageDiv);
+                this.elements.messages.scrollTop = this.elements.messages.scrollHeight;
+            }
+            
+            updateStatus(statusClass, statusText) {
+                this.elements.status.className = `status ${statusClass}`;
+                this.elements.status.textContent = statusText;
+            }
+            
+            async loadConversations() {
+                if (!this.userId) {
+                    alert('Please connect first');
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(`/api/conversations/${this.userId}`);
+                    const data = await response.json();
+                    
+                    this.elements.conversationsList.innerHTML = '';
+                    
+                    if (data.conversations.length === 0) {
+                        this.elements.conversationsList.innerHTML = '<div>No conversations found</div>';
+                        return;
+                    }
+                    
+                    data.conversations.forEach(conv => {
+                        const convDiv = document.createElement('div');
+                        convDiv.className = 'conversation-item';
+                        convDiv.innerHTML = `
+                            <strong>${conv.partner_user_id}</strong> (${conv.message_count} messages)
+                            ${conv.latest_message ? `<br><small>Latest: ${conv.latest_message.message}</small>` : ''}
+                        `;
+                        this.elements.conversationsList.appendChild(convDiv);
+                    });
+                    
+                } catch (error) {
+                    console.error('Failed to load conversations:', error);
+                    this.addMessage('error', 'Failed to load conversations');
+                }
+            }
+            
+            async loadChatHistory() {
+                const targetUserId = this.elements.targetInput.value.trim();
+                if (!this.userId || !targetUserId) {
+                    alert('Please connect and specify target user');
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(`/api/messages/${this.userId}/${targetUserId}`);
+                    const data = await response.json();
+                    
+                    // Clear current messages and load history
+                    this.elements.messages.innerHTML = '';
+                    
+                    if (data.messages.length === 0) {
+                        this.addMessage('system', 'No message history found');
+                        return;
+                    }
+                    
+                    data.messages.forEach(msg => {
+                        const type = msg.from_user_id === this.userId ? 'sent' : 'received';
+                        const content = type === 'sent' 
+                            ? `To ${msg.to_user_id}: ${msg.message}`
+                            : `From ${msg.from_user_id}: ${msg.message}`;
+                        this.addMessage(type, content, msg.timestamp);
+                    });
+                    
+                } catch (error) {
+                    console.error('Failed to load chat history:', error);
+                    this.addMessage('error', 'Failed to load chat history');
+                }
+            }
+        }
+        
+        // Initialize chat clients
+        const user1Client = new ChatClient('user1');
+        const user2Client = new ChatClient('user2');
+    </script>
+</body>
+</html>
